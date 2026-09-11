@@ -1,3 +1,4 @@
+from frontend.utils import simulator_usage_audit as usage_audit
 import os
 import json
 import html
@@ -314,6 +315,7 @@ def get_selected_trial_audit_fields(nct_id=None):
     return fields
 
 
+@usage_audit.best_effort
 def audit_log(event: str, **fields):
     payload = {
         "severity": "NOTICE",
@@ -328,7 +330,7 @@ def audit_log(event: str, **fields):
         **{key: audit_clean(value) for key, value in fields.items()},
     }
 
-    print(json.dumps(payload, default=str), flush=True)
+    usage_audit.emit(st.session_state, payload)
 
 
 def audit_app_access_once():
@@ -5566,6 +5568,7 @@ def start_search():
 
 
 def reset_detail_prediction_state():
+    usage_audit.clear_request(st.session_state)
     st.session_state.trigger_prediction = False
     st.session_state.analysis_result = None
     st.session_state.analysis_nct_id = None
@@ -8228,6 +8231,10 @@ def finish_scenario_review_transition():
 
 
 def set_prediction_error_notice(message):
+    usage_audit.finish_review(
+        st.session_state, audit_log, st.session_state.get("selected_nct_id"),
+        failure_stage="prediction", reason_code="prediction_unavailable",
+    )
     st.session_state.prediction_error_notice = message
     st.session_state.trigger_prediction = False
     if st.session_state.get("simulation_review_pending", False):
@@ -8335,16 +8342,41 @@ def sync_s_detail_text_input_to_memory():
 
 
 
+@usage_audit.best_effort
+def audit_begin_scenario_review(row):
+    usage_audit.clear_request(st.session_state)
+    usage_audit.begin_review(
+        st.session_state, audit_log, get_selected_trial_audit_fields(),
+        structured=get_pending_feature_ids(row),
+        operational=get_pending_operational_assumption_keys(row),
+        description=get_pending_text_context_fields(row),
+    )
+
+
+@usage_audit.best_effort
+def audit_score_view_selected():
+    section = {
+        SCORE_VIEW_COMPLETION: "completion_outlook",
+        SCORE_VIEW_DESIGN: "reality_check",
+        SCORE_VIEW_TOTAL: "trial_score",
+    }.get(st.session_state.get(SCORE_VIEW_STATE_KEY))
+    if section:
+        audit_log(
+            "trial_section_selected",
+            nct_id=st.session_state.get("selected_nct_id"),
+            section_id="trial_score",
+            score_view_id=section,
+            selection_source="user",
+        )
+
+
 def handle_predict_trial_completion():
     if st.session_state.get("global_edit_mode", False):
         row = get_selected_trial_row()
         if row is None or not has_pending_simulation_changes(row):
             return
 
-        audit_log(
-            "simulation_prediction_requested",
-            **get_selected_trial_audit_fields(),
-        )
+        audit_begin_scenario_review(row)
 
         st.session_state[SCORE_VIEW_STATE_KEY] = SCORE_VIEW_TOTAL
         st.session_state.simulation_review_pending = True
@@ -12350,6 +12382,11 @@ def finalize_pending_scenario_review_before_tabs(row):
     persist_scenario_review_diagnostics(trace, row=row, snapshot=snapshot)
     update_prediction_snapshot_review_status(snapshot, trace)
 
+    usage_audit.finish_review(
+        st.session_state, audit_log, nct_id,
+        ready=_trace_is_successful_visible_review(trace), trace=trace, snapshot=snapshot,
+    )
+
     if scenario_score_trace_is_ready(trace):
         st.session_state[SCORE_VIEW_STATE_KEY] = SCORE_VIEW_TOTAL
         st.session_state.detail_completion_tab_visible = True
@@ -12807,6 +12844,7 @@ def render_completion_prediction_tab(row):
                             SCORE_VIEW_OPTIONS,
                             horizontal=True,
                             key=SCORE_VIEW_STATE_KEY,
+                            on_change=audit_score_view_selected,
                             label_visibility="collapsed",
                         )
                     else:
@@ -12822,6 +12860,7 @@ def render_completion_prediction_tab(row):
                             SCORE_VIEW_OPTIONS,
                             horizontal=True,
                             key=SCORE_VIEW_STATE_KEY,
+                            on_change=audit_score_view_selected,
                             label_visibility="collapsed",
                         )
 

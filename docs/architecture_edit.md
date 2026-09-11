@@ -10,6 +10,12 @@ Efficient update rule: change this file only when the UI workflow, model-facing 
 
 This document started as the planning reference for turning the current read-only/audit demo into a simple, robust live simulation workflow. It now also records the implementation state of the isolated edit-trial variant so future sessions can resume without rediscovering the same decisions.
 
+## Simulator usage observability
+
+The observational event contract and navigation limitations are documented in
+[Simulator usage audit](simulator_usage_audit.md). This instrumentation is isolated
+to Simulator and does not change prediction, review, or navigation behavior.
+
 ## Handoff Summary - Next Session
 
 The edit-trial Trial Features and simulation workflow are now functionally implemented. The next session should start from browser verification and then shift to the new product area: LLM comments on results and LLM-derived trial-quality scoring.

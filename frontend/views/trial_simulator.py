@@ -9005,8 +9005,14 @@ def render_header(is_landing=True, show_predict_button=False, show_back_button=F
                                 else "primary"
                             )
 
+                        predict_button_label = (
+                            "Review Scenario"
+                            if st.session_state.get("global_edit_mode", False)
+                            else "Predict Trial Completion"
+                        )
+
                         st.button(
-                            "Review Scenario",
+                            predict_button_label,
                             width="stretch",
                             type=predict_btn_type,
                             key="header_predict_btn",

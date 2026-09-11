@@ -206,6 +206,8 @@ deploy_ui() {
        --memory 3Gi \
        --port 8080 \
        --concurrency 4 \
+       --timeout 3600 \
+       --session-affinity \
        --min-instances 0 \
        --max-instances 15 \
        --cpu-boost \

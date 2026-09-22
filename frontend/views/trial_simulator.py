@@ -8795,7 +8795,7 @@ def render_transition_overlay_hook():
             function getOverlayConfig(text) {
                 if (text === "Search Trials") return ["Loading trials...", 1600];
                 if (text === "Reset Filters") return ["Resetting filters...", 1600];
-                if (text === "Review Scenario") {
+                if (text === "Review Scenario" || text === "Predict Trial Completion") {
                     if (isSimulationModeActive()) {
                         return [
                             __SCENARIO_IMPACT_PROGRESS_LABEL__,
@@ -8803,7 +8803,7 @@ def render_transition_overlay_hook():
                             SCENARIO_REVIEW_DONE_SELECTOR,
                         ];
                     }
-                    return ["Reviewing completion score...", 12000, COMPLETION_SCORE_READY_SELECTOR];
+                    return ["Loading completion score...", 12000, COMPLETION_SCORE_READY_SELECTOR];
                 }
                 if (text === "Simulation Mode (Editing Content)") {
                     return ["Preparing Simulation Mode...", null, TRIAL_FEATURES_READY_SELECTOR];
@@ -12783,6 +12783,7 @@ def get_analysis_result_for_selected_trial(row):
 
 
 def render_completion_prediction_tab(row):
+    previous_prediction_error = st.session_state.get("prediction_error_notice")
     res = get_analysis_result_for_selected_trial(row)
     simulation_mode = st.session_state.get("global_edit_mode", False)
     score_view = st.session_state.get(SCORE_VIEW_STATE_KEY, SCORE_VIEW_COMPLETION)
@@ -12802,7 +12803,11 @@ def render_completion_prediction_tab(row):
         else:
             scenario_trace = get_cached_quality_review_trace_for_snapshot(snapshot)
 
-    if res and not simulation_mode:
+    prediction_error = st.session_state.get("prediction_error_notice")
+    if not simulation_mode and prediction_error and prediction_error != previous_prediction_error:
+        st.error(prediction_error)
+
+    if not simulation_mode and (res or prediction_error):
         st.markdown(
             '<span data-ctp-ready="completion-score" style="display:none;"></span>',
             unsafe_allow_html=True,

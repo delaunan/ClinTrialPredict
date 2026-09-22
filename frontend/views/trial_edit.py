@@ -5085,11 +5085,12 @@ def ensure_simulation_baseline_snapshot(row):
     if not nct_id or get_latest_prediction_snapshot(nct_id):
         return
 
-    result = build_prerecorded_audit_decomposition_result(
-        row,
-        TAXONOMY,
-        mode="audit_prerecorded",
-    )
+    with st.spinner("Preparing trial analysis..."):
+        result = build_prerecorded_audit_decomposition_result(
+            row,
+            TAXONOMY,
+            mode="audit_prerecorded",
+        )
     if not result:
         st.error("Prerecorded baseline score decomposition is unavailable for this trial.")
         return

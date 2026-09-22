@@ -21,7 +21,7 @@ SHAP_PATH = PROJECT_ROOT / "models" / "shap_values_01.joblib"
 THRESHOLDS_PATH = PROJECT_ROOT / "models" / "thresholds_01.json"
 
 
-@st.cache_resource
+@st.cache_resource(show_spinner=False)
 def load_frontend_audit_decomposition_artifacts() -> dict[str, Any]:
     return load_shared_audit_decomposition_artifacts(
         model_path=MODEL_PATH,
